@@ -1,22 +1,22 @@
 {
   "schema": "day16-codex-v1",
-  "group_id": "NHOM-XX",
-  "track": "B",
-  "status": "partial",
+  "group_id": "2A202603187",
+  "track": "A",
+  "status": "completed",
   "protocol": {
-    "pool": "coco-val2017-first2000-by-image-id",
+    "pool": "coco-val2017-501-to-2500-by-image-id",
     "evaluation_unit": "image",
     "baseline": {
-      "name": "Lọc nhãn COCO (person + car), chọn ngẫu nhiên K ảnh",
+      "name": "Lấy mẫu ngẫu nhiên K=50 từ pool (random.Random(42).sample)",
       "seed": 42
     },
     "proposed": {
-      "name": "Tìm theo mô tả bằng CLIP ViT-B/32 (openai/clip-vit-base-patch32), top-K theo cosine, truy vấn \"a pedestrian crossing the street\"",
+      "name": "Xếp ảnh pool theo số box person cao < 32 px có 0,05 <= conf < 0,30 (hoà theo tổng conf), lấy top 50",
       "seed": null
     },
-    "split_rule": "Chốt kho là 2000 ảnh đầu của COCO val2017 sắp theo image_id trước khi tìm; không đổi kho sau khi xem kết quả. Không huấn luyện hay chỉnh tham số trên kho này, nên không cần tập dev riêng.",
-    "verification_rule": "Xem từng ảnh trên review.html (ảnh đã trộn, ẩn cách tìm). ĐÚNG nếu có ít nhất một người đang đi bộ trên lòng đường hoặc vạch qua đường. Người đứng/đi trên vỉa hè, ngồi trong xe, hoặc không rõ đang qua đường = SAI. Ảnh có ở cả hai danh sách dùng chung một kết quả.",
-    "k": 20,
-    "scenario": "Một người đi bộ đang băng qua đường."
+    "split_rule": "Sắp xếp COCO 2017 val2017 theo image_id tăng dần trước khi chạy: 500 ảnh đầu làm dev (id 139–56545), 2000 ảnh kế tiếp làm pool (id 57027–289586); chỉ mở nhãn pool sau commit 'Khoa danh sach'.",
+    "verification_rule": "Đổi nhãn person (category_id=1, iscrowd=0) sang [x1,y1,x2,y2], lọc người nhỏ cao < 32 px; ghép tham lam 1-1 theo IoU giảm dần với dự đoán YOLOv8n có conf >= 0,30; người nhỏ không khớp IoU >= 0,50 là bị bỏ sót; ảnh trùng giữa hai danh sách dùng chung kết quả.",
+    "k": 50,
+    "target_failure": "Ảnh có ít nhất 1 người (box nhãn gốc person cao < 32 px, bỏ iscrowd=1) mà YOLOv8n (ultralytics, yolov8n.pt) bỏ sót ở ngưỡng tin cậy 0,30 và IoU 0,50."
   }
 }
