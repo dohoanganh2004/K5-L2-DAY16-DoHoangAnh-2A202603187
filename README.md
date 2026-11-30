@@ -98,7 +98,30 @@ Kết quả ví dụ: đối chứng 0/2, cách của nhóm 1/2, chênh lệch *
 
 ### Phân tích lỗi và bước tiếp theo
 
-[Mô tả ít nhất một ca sai hoặc một giới hạn của phương pháp. Nêu cách xử lý hoặc cách kiểm chứng tiếp.]
+**Các ca sai của proposed (4/50).** Không có ảnh nào trong 4 ảnh này có người nhỏ bị bỏ sót, nhưng nguyên nhân khác nhau:
+
+| Hạng | Ảnh | Người nhỏ (nhãn) | Bị bỏ sót | Box nhỏ tin cậy thấp | Nguyên nhân |
+|---|---|---|---|---|---|
+| #2 | coco-000000163057 | 3 | 0 | 29 | YOLO bắt được cả 3 người nhỏ có nhãn. Nhiều box cam là người rất xa không có nhãn, một số là đồ vật trên cỏ |
+| #18 | coco-000000060886 | 2 | 0 | 14 | Có người nhỏ nhưng YOLO đều bắt được |
+| #21 | coco-000000057672 | 1 | 0 | 13 | Có người nhỏ nhưng YOLO đều bắt được |
+| #32 | coco-000000151480 | 0 | 0 | 11 | Cả 11 box cam là **khán giả thật** sau lan can (chỉ lộ đầu, vai), nhưng nhãn COCO không có người nhỏ nào ([hình](evidence/figures/coco-000000151480.png)) |
+
+**Ca sai #32: giới hạn của nhãn, không phải của phương pháp.** Tín hiệu proposed tìm đúng người nhỏ mà YOLO không tự tin. Nhưng khán đài không được gán nhãn từng người: có thể COCO gộp thành vùng `iscrowd=1`, vốn bị bỏ qua khi chấm, hoặc không gán nhãn. Vì vậy ảnh bị tính sai. Tương tự, ở ảnh #2 nhiều người ở xa cuối bãi cỏ cũng không có nhãn ([hình](evidence/figures/coco-000000163057.png)). Do đó precision 46/50 có thể **thấp hơn thực tế**, trong khi baseline gần như không bị ảnh hưởng vì ít chọn trúng ảnh đông người ở xa.
+
+**Tín hiệu proposed bị nhiễu bởi vật giống đầu người.** Ở ảnh coco-000000284725 (proposed #12, đúng, [hình](evidence/figures/coco-000000284725.png)), phần lớn box cam là **tựa ghế sau cửa kính xe buýt** và một box trên cửa kính ô tô. Ảnh vẫn được tính đúng vì có 5 người đi bộ nhỏ phía sau xe bị bỏ sót thật. Như vậy số box tin cậy thấp đo được "YOLO đang lưỡng lự", chứ không phải lúc nào cũng là "có người": proposed có thể chọn đúng ảnh nhưng vì lý do sai.
+
+**Giới hạn của định nghĩa lỗi mục tiêu.** Nhãn COCO gán cả **hành khách ngồi trong xe** (ảnh #12 có một người nhỏ bị bỏ sót sau cửa kính xe buýt). Theo `target_failure`, đây vẫn là ca bỏ sót hợp lệ, nhưng với bài toán người đi bộ thì loại này ít quan trọng. Ngoài ra:
+- K = 50 nên mỗi ảnh tương đương 2 điểm phần trăm.
+- Chỉ thử một detector (YOLOv8n, imgsz 640) và một bộ ngưỡng (conf 0,30, IoU 0,50).
+- Người nhỏ được định nghĩa theo chiều cao pixel của ảnh gốc, không theo khoảng cách thật.
+
+**Bước tiếp theo**
+1. **Kiểm tay box cam** trong 4 ca sai và một mẫu ca đúng, đếm tỉ lệ box là người thật, người thật không có nhãn, và đồ vật, để đo mức nhiễu của tín hiệu.
+2. **Lọc box nằm trong xe:** bỏ box person tin cậy thấp nằm hoàn toàn trong box car/bus/truck mà YOLO phát hiện. Áp dụng tương tự cho định nghĩa lỗi nếu chỉ quan tâm người đi bộ.
+3. **Tách thống kê `iscrowd`:** báo riêng số ảnh được chọn có vùng `iscrowd=1`, để biết bao nhiêu ca "sai" là do nhãn.
+4. **Thử biến thể của detector:** chạy YOLO với `imgsz=1280` hoặc YOLOv8s để xem số người nhỏ bị bỏ sót giảm bao nhiêu. Tín hiệu proposed vẫn dùng được để tìm ca khó cho mô hình mới.
+5. **Kiểm chứng trên dev:** so tỉ lệ ảnh có người nhỏ bị bỏ sót giữa nhóm ảnh có score > 0 và score = 0 (`python 04_verify.py --split dev`).
 
 ### Demo và đóng góp
 
