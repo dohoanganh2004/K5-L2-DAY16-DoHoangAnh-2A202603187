@@ -1,0 +1,8 @@
+# Ảnh COCO và nhãn gốc: tải lại bằng `python day16_b.py prepare`, không commit
+data/val2017/
+data/*.zip
+data/*.part
+data/instances_val2017.json
+data/clip_embeddings.npy
+__pycache__/
+.ipynb_checkpoints/
