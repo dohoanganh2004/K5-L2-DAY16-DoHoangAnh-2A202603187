@@ -31,7 +31,32 @@ Tìm thêm ảnh chứa người nhỏ mà mô hình đã bỏ sót. So sánh c�
 
 ### Cài đặt và chạy lại
 
-[Ghi phiên bản thư viện, lệnh hoặc thứ tự ô notebook, cấu hình và một bước có thể chạy lại khi demo.]
+**Môi trường đã chạy:** Windows 11, Python 3.11.9, GPU NVIDIA GeForce RTX 3050 Laptop 4 GB (CUDA 12.8).
+Thư viện chính: `torch 2.11.0+cu128`, `torchvision 0.26.0+cu128`, `ultralytics 8.4.222`, `numpy 2.4.6`, `pandas 3.1.1`, `pillow 13.0.0`, `matplotlib 3.11.2`. Danh sách đầy đủ có trong `requirements.txt` (sinh bằng `pip freeze`).
+
+**Cài đặt**
+```bash
+python -m venv .venv
+.venv\Scripts\Activate.ps1            # macOS/Linux: source .venv/bin/activate
+python -m pip install -r requirements.txt --extra-index-url https://download.pytorch.org/whl/cu128
+```
+Máy không có GPU NVIDIA: cài `torch` và `torchvision` bản CPU trước, rồi cài phần còn lại. `02_detect.py` tự chuyển sang CPU nhưng chạy chậm hơn.
+
+**Thứ tự chạy**
+
+| Bước | Lệnh | Đầu ra | Ghi chú |
+|---|---|---|---|
+| 1 | `python 01_prepare.py` | `data/val2017/` (không commit), `data/split.json` | Tải nhãn và 2500 ảnh COCO val2017; chia 500 dev / 2000 pool theo `image_id`. Thử nhanh: `--test` |
+| 2 | `python 02_detect.py` | `data/preds.json` | YOLOv8n (`yolov8n.pt`, tự tải), `conf=0.05`, chỉ lớp person, ảnh 640. Thử nhanh: `--limit 20` |
+| 3 | `python 03_select.py` | `evidence/selected.csv` (`verified` trống) | Chỉ đọc `split.json` + `preds.json`, không đọc nhãn. Baseline seed 42, proposed top-50 |
+| — | commit **"Khoa danh sach"** | | Khoá hai danh sách trước khi mở nhãn pool |
+| 4 | `python 04_verify.py` | điền `verified`, `data/verify_details.json` | Người nhỏ: h < 32 px, bỏ `iscrowd=1`; hợp lệ: conf ≥ 0,30; khớp: IoU ≥ 0,50 |
+| 5 | `python 05_figures.py` | `evidence/figures/*.png` | Chỉ vẽ ảnh không có giấy phép NoDerivs |
+| 6 | `python 06_manifest.py` | `data_manifest.csv` | Mỗi ảnh trong `selected.csv` một dòng |
+
+**Cấu hình** nằm ở đầu từng file: `K = 50`, `SEED = 42`, `MAX_H = 32`, khoảng conf của proposed `0.05–0.30`, ngưỡng xác minh conf `0.30` và IoU `0.50`.
+
+**Bước chạy lại khi demo:** `python 03_select.py`. Bước này tất định (seed cố định, dữ liệu vào là `split.json` và `preds.json` đã commit) nên tạo lại đúng hai danh sách trong `evidence/selected.csv`; kiểm bằng `git diff evidence/selected.csv` (chỉ khác cột `verified` đang để trống). Chạy tiếp `python 04_verify.py` để ra lại bảng 6/50 và 46/50.
 
 ### Đối chứng và kết quả
 
