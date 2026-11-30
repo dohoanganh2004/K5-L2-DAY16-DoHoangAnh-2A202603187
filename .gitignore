@@ -6,3 +6,6 @@ data/instances_val2017.json
 data/clip_embeddings.npy
 __pycache__/
 .ipynb_checkpoints/
+.venv/
+*.pt
+runs/

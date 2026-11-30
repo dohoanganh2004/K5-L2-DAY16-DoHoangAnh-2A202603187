@@ -1,20 +1,20 @@
-# Day 16 · Đề B · Tìm tình huống hiếm từ mô tả
+# Day 16 · Đề A · Tìm thêm ảnh có người nhỏ bị bỏ sót
 
-Biến mô tả tình huống thành tiêu chí để kiểm từng kết quả tìm kiếm. So sánh hai cách tìm trên cùng kho. Đây là bài làm theo nhóm.
+Tìm thêm ảnh chứa người nhỏ mà mô hình đã bỏ sót. So sánh cách tìm của nhóm với chọn ngẫu nhiên. Đây là bài làm theo nhóm.
 
 ## Nộp bài theo 4 bước
 
-1. Sao chép cả thư mục mẫu của đề B. Giữ nguyên tên tệp và tiêu đề cột CSV.
+1. Sao chép cả thư mục mẫu của đề A. Giữ nguyên tên tệp và tiêu đề cột CSV.
 2. Mở `submission.json`. Điền mã nhóm vào `group_id` và cấu hình thử nghiệm vào mục `protocol`. Giữ nguyên `schema` và `track`. Đổi `status` thành `completed` nếu đã hoàn thành, hoặc `partial` nếu nộp phần đã làm. Với bài chạy lỗi, ghi bước lỗi, log và hướng sửa trong báo cáo.
 3. Điền `data_manifest.csv` và các bảng trong `evidence/` rồi lưu CSV dạng UTF-8. Hoàn thành phần **Khung báo cáo nộp bài** bên dưới.
 4. Chuẩn bị một link repo hoặc notebook mà người chấm có quyền xem. Đặt README, JSON và CSV cùng bài nộp. Nếu dùng notebook, đính kèm hoặc liên kết tới các tệp minh chứng từ notebook. Xem thông báo của Lab Coach về kênh nộp, thời hạn và ai cần gửi link.
 
 ## Cách làm và ghi kết quả
 
-- Viết tình huống trong `protocol.scenario` và cách xác nhận một kết quả đúng trong `protocol.verification_rule`. Chọn `image` hoặc `clip` cho `evaluation_unit`. Dùng clip nếu tiêu chí đòi bằng chứng theo thời gian.
-- Điền `evidence/selected.csv` với `method=baseline` cho cách tìm đơn giản và `method=proposed` cho cách của nhóm. Dùng cùng kho và cùng `K` (số kết quả cần kiểm mỗi cách). Đánh `rank` từ 1 đến `K` cho mỗi cách.
-- Kiểm thủ công từng kết quả. Điền `verified=true` nếu đúng tình huống và `false` nếu đã kiểm và kết quả sai. Một mẫu xuất hiện ở cả hai danh sách dùng cùng kết quả xác minh.
-- Tính **precision@K = số kết quả đúng trong K kết quả đầu ÷ K**. Ghi tử số, mẫu số, số nhóm cảnh và một ví dụ sai. Nếu chưa xác minh đủ K, nộp các dòng đã kiểm và ghi rõ phần còn thiếu.
+- Trong `protocol.target_failure`, định nghĩa người nhỏ và thế nào là một ca bỏ sót. Nếu dùng mô hình phát hiện, ghi phiên bản, ngưỡng tin cậy và ngưỡng IoU (độ chồng giữa hai khung bao) dùng để xác minh.
+- Chọn cùng `K` ảnh từ cùng kho ứng viên cho hai cách. Dùng chọn ngẫu nhiên làm đối chứng. Tách tập dùng để phát triển phương pháp khỏi kho ứng viên. Nếu giả lập kho chưa gán nhãn, chỉ mở nhãn sau khi đã chốt danh sách.
+- Điền `evidence/selected.csv`. Đặt `method=baseline` cho chọn ngẫu nhiên và `method=proposed` cho cách của nhóm. Đánh `rank` từ 1 đến `K` riêng cho mỗi cách. `verified=true` khi ảnh có lỗi mục tiêu đã xác minh, `false` khi đã kiểm và ảnh không có lỗi đó.
+- Báo tỷ lệ ảnh có lỗi mục tiêu cho từng cách và mức chênh theo điểm phần trăm. Nếu đối chứng bằng 0, chỉ báo chênh lệch. Minh họa ít nhất **3 ảnh** đúng hoặc sai bằng tư liệu được phép chia sẻ.
 
 ## Các cột dễ nhầm
 
@@ -36,23 +36,23 @@ Các ID, số liệu và nguồn dưới đây là dữ liệu giả lập. Khi 
 {
   "schema": "day16-codex-v1",
   "group_id": "NHOM-DEMO",
-  "track": "B",
+  "track": "A",
   "status": "completed",
   "protocol": {
     "pool": "kho-demo-v1",
-    "evaluation_unit": "clip",
+    "evaluation_unit": "image",
     "baseline": {
-      "name": "Lọc theo metadata",
-      "seed": null
+      "name": "Lấy mẫu ngẫu nhiên",
+      "seed": 16
     },
     "proposed": {
-      "name": "Tìm theo mô tả",
+      "name": "Tìm ảnh tương tự",
       "seed": null
     },
-    "split_rule": "Chốt kho clip trước khi tìm.",
-    "verification_rule": "Xem từng clip và xác minh người đi bộ di chuyển từ bên này sang bên kia đường.",
+    "split_rule": "Tách tập dev khỏi kho ứng viên theo cảnh.",
+    "verification_rule": "Đối chiếu nhãn gốc và dự đoán sau khi khóa danh sách. Ngưỡng tin cậy 0,30 và IoU 0,50.",
     "k": 2,
-    "scenario": "Một người đi bộ băng qua đường."
+    "target_failure": "Ảnh có ít nhất một người cao dưới 32 px mà detector bỏ sót."
   }
 }
 ```
@@ -61,20 +61,20 @@ Các ID, số liệu và nguồn dưới đây là dữ liệu giả lập. Khi 
 
 ```csv
 sample_id,source_name,source_url,source_version,source_item_id,access_date,license_ref,rights_status,approved_use,rights_checked_on,rights_checked_by,share_allowed,transformations,checksum,role,group_id
-clip-01,DuLieuDemo,https://example.org/day16-demo,v1,goc-01,2026-11-29,Giay-phep-demo,allowed,lab,2026-11-29,Nguoi-kiem-demo,no,none,,pool,scene-01
+img-01,DuLieuDemo,https://example.org/day16-demo,v1,goc-01,2026-11-29,Giay-phep-demo,allowed,lab,2026-11-29,Nguoi-kiem-demo,no,none,,pool,scene-01
 ```
 
 `evidence/selected.csv`
 
 ```csv
 method,rank,sample_id,verified,reference
-baseline,1,clip-02,false,README.md
-baseline,2,clip-03,true,README.md
-proposed,1,clip-01,true,README.md
-proposed,2,clip-03,true,README.md
+baseline,1,img-02,false,README.md
+baseline,2,img-03,false,README.md
+proposed,1,img-01,true,README.md
+proposed,2,img-02,false,README.md
 ```
 
-Kết quả ví dụ: precision@2 của đối chứng là **1/2 (50%)** và của cách nhóm đề xuất là **2/2 (100%)**.
+Kết quả ví dụ: đối chứng 0/2, cách của nhóm 1/2, chênh lệch **+50 điểm phần trăm**.
 
 ## Khung báo cáo nộp bài
 
